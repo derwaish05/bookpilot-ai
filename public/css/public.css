@@ -1,0 +1,1011 @@
+/* =============================================================================
+   WP Booking Pro — Public Front-End Styles
+   Version: 1.0.0
+   ============================================================================= */
+
+/* ---- Reset / Base ---- */
+.bpai-booking-form-wrap *,
+.bpai-booking-list-wrap * {
+    box-sizing: border-box;
+}
+
+.bpai-booking-form-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, sans-serif;
+    font-size: 15px;
+    color: #333;
+    line-height: 1.6;
+    position: relative;
+}
+
+/* ---- Loading Overlay ---- */
+.bpai-loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,.78);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    border-radius: 8px;
+}
+
+.bpai-spinner {
+    width: 38px;
+    height: 38px;
+    border: 3px solid #e0e0e0;
+    border-top-color: #2563eb;
+    border-radius: 50%;
+    animation: bpai-spin .75s linear infinite;
+}
+
+@keyframes bpai-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ---- Step Indicator ---- */
+.bpai-step-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 32px;
+    padding: 0 10px;
+}
+
+.bpai-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+}
+
+.bpai-step-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #e9ecef;
+    color: #868e96;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    transition: background .25s, color .25s;
+    border: 2px solid transparent;
+}
+
+.bpai-step span {
+    font-size: 11px;
+    color: #868e96;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.bpai-step.active .bpai-step-circle {
+    background: #2563eb;
+    color: #fff;
+    border-color: #2563eb;
+}
+
+.bpai-step.active span {
+    color: #2563eb;
+    font-weight: 700;
+}
+
+.bpai-step.completed .bpai-step-circle {
+    background: #10b981;
+    color: #fff;
+    border-color: #10b981;
+}
+
+.bpai-step.completed span {
+    color: #10b981;
+}
+
+.bpai-step-line {
+    flex: 1;
+    height: 2px;
+    background: #e9ecef;
+    margin: 0 8px;
+    margin-bottom: 20px;
+    min-width: 24px;
+    transition: background .25s;
+}
+
+.bpai-step-line.completed {
+    background: #10b981;
+}
+
+/* ---- Notice / Error Banner ---- */
+.bpai-notice {
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.bpai-notice-error,
+.bpai-notice.error {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+}
+
+.bpai-notice-success,
+.bpai-notice.success {
+    background: #d1fae5;
+    color: #065f46;
+    border: 1px solid #6ee7b7;
+}
+
+.bpai-notice-info {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #93c5fd;
+}
+
+/* ---- Form Steps ---- */
+.bpai-form-step {
+    display: none;
+    animation: bpai-fadein .2s ease;
+}
+
+.bpai-form-step.active {
+    display: block;
+}
+
+@keyframes bpai-fadein {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.bpai-step-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0 0 22px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #f1f5f9;
+}
+
+/* ---- Service Search ---- */
+.bpai-service-search {
+    margin-bottom: 18px;
+}
+
+/* ---- Service Grid ---- */
+.bpai-services-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 10px;
+}
+
+.bpai-service-card {
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s, transform .15s;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+}
+
+.bpai-service-card:hover {
+    border-color: #2563eb;
+    box-shadow: 0 4px 18px rgba(37,99,235,.12);
+    transform: translateY(-2px);
+}
+
+.bpai-service-card.selected {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.18);
+}
+
+.bpai-service-color {
+    height: 5px;
+    width: 100%;
+}
+
+.bpai-service-info {
+    padding: 14px 14px 8px;
+    flex: 1;
+}
+
+.bpai-service-info h4 {
+    margin: 0 0 6px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.bpai-service-info p {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.4;
+}
+
+.bpai-service-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+.bpai-service-duration {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #64748b;
+}
+
+.bpai-service-price {
+    font-weight: 700;
+    color: #2563eb;
+    font-size: 16px;
+}
+
+.bpai-btn-select {
+    width: 100%;
+    padding: 10px;
+    background: #f8fafc;
+    border: none;
+    border-top: 1px solid #e2e8f0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #2563eb;
+    cursor: pointer;
+    transition: background .15s;
+    text-align: center;
+}
+
+.bpai-btn-select:hover,
+.bpai-service-card.selected .bpai-btn-select {
+    background: #2563eb;
+    color: #fff;
+}
+
+.bpai-no-services {
+    color: #64748b;
+    text-align: center;
+    padding: 30px;
+}
+
+/* ---- Staff Grid ---- */
+.bpai-staff-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+
+.bpai-staff-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 18px;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+    background: #fff;
+    min-width: 100px;
+    text-align: center;
+}
+
+.bpai-staff-card:hover {
+    border-color: #2563eb;
+    box-shadow: 0 2px 10px rgba(37,99,235,.1);
+}
+
+.bpai-staff-card.selected {
+    border-color: #2563eb;
+    background: #eff6ff;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.15);
+}
+
+.bpai-staff-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+}
+
+.bpai-staff-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.bpai-staff-card span {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+}
+
+/* ---- Date Picker ---- */
+.flatpickr-calendar {
+    box-shadow: 0 6px 30px rgba(0,0,0,.12) !important;
+    border-radius: 10px !important;
+}
+
+.flatpickr-day.bpai-available {
+    background: #eff6ff;
+    border-radius: 4px;
+    font-weight: 600;
+    color: #2563eb;
+}
+
+.flatpickr-day.bpai-available:hover {
+    background: #2563eb;
+    color: #fff;
+}
+
+/* ---- Time Slots ---- */
+.bpai-slots-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.bpai-time-slot {
+    padding: 10px 6px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    text-align: center;
+    transition: all .15s;
+    line-height: 1.2;
+}
+
+.bpai-time-slot:hover:not(.bpai-slot-taken) {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.bpai-time-slot.selected {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
+}
+
+.bpai-time-slot.bpai-slot-taken {
+    background: #f1f5f9;
+    color: #94a3b8;
+    cursor: not-allowed;
+    border-color: #e2e8f0;
+    text-decoration: line-through;
+}
+
+.bpai-no-slots {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+    font-size: 14px;
+}
+
+/* ---- Form Fields ---- */
+.bpai-field-group {
+    margin-bottom: 18px;
+}
+
+.bpai-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+    letter-spacing: .2px;
+}
+
+.bpai-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #111827;
+    background: #fff;
+    transition: border-color .2s, box-shadow .2s;
+    font-family: inherit;
+    outline: none;
+}
+
+.bpai-input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+
+.bpai-input.error {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239,68,68,.1);
+}
+
+textarea.bpai-input {
+    resize: vertical;
+    min-height: 80px;
+}
+
+.bpai-form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+/* ---- Coupon Row ---- */
+.bpai-coupon-input-group {
+    display: flex;
+    gap: 8px;
+}
+
+.bpai-coupon-input-group .bpai-input {
+    flex: 1;
+}
+
+#bpai-coupon-msg {
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 10px;
+    border-radius: 5px;
+}
+
+#bpai-coupon-msg.success {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+#bpai-coupon-msg.error {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+/* ---- Price Summary ---- */
+.bpai-price-summary {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+}
+
+.bpai-price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    padding: 5px 0;
+    color: #475569;
+}
+
+.bpai-price-total {
+    font-size: 17px;
+    color: #1e293b;
+    border-top: 1px solid #e2e8f0;
+    margin-top: 8px;
+    padding-top: 12px;
+}
+
+.bpai-price-total strong {
+    color: #2563eb;
+    font-size: 20px;
+}
+
+/* ---- Booking Summary Box ---- */
+.bpai-booking-summary-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 22px;
+    font-size: 14px;
+}
+
+.bpai-booking-summary-box h4 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #0369a1;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+
+.bpai-summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    color: #334155;
+    border-bottom: 1px solid #e0f2fe;
+}
+
+.bpai-summary-row:last-child {
+    border-bottom: none;
+    font-weight: 700;
+    font-size: 16px;
+    color: #1e293b;
+    padding-top: 10px;
+    margin-top: 4px;
+}
+
+/* ---- Payment Methods ---- */
+.bpai-payment-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.bpai-payment-option {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    background: #fff;
+}
+
+.bpai-payment-option:hover {
+    border-color: #93c5fd;
+    background: #f8fafc;
+}
+
+.bpai-payment-option input[type="radio"] {
+    margin: 0 12px 0 0;
+    accent-color: #2563eb;
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+.bpai-payment-option input[type="radio"]:checked + .bpai-payment-label {
+    color: #2563eb;
+}
+
+.bpai-payment-option:has(input:checked) {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+
+.bpai-payment-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+}
+
+/* ---- Info Box ---- */
+.bpai-info-box {
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: #15803d;
+}
+
+.bpai-info-box strong {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 15px;
+}
+
+.bpai-info-box p {
+    margin: 0;
+    color: #166534;
+}
+
+/* ---- Terms Checkbox ---- */
+.bpai-checkbox-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    color: #475569;
+    cursor: pointer;
+    line-height: 1.5;
+}
+
+.bpai-checkbox-label input[type="checkbox"] {
+    margin: 2px 0 0;
+    width: 16px;
+    height: 16px;
+    accent-color: #2563eb;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+/* ---- Navigation Buttons ---- */
+.bpai-step-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid #f1f5f9;
+}
+
+/* ---- Buttons ---- */
+.bpai-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 11px 24px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 2px solid transparent;
+    text-decoration: none;
+    transition: all .18s;
+    font-family: inherit;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.bpai-btn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.bpai-btn-primary {
+    background: #2563eb;
+    color: #fff;
+    border-color: #2563eb;
+}
+
+.bpai-btn-primary:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff;
+}
+
+.bpai-btn-secondary {
+    background: #fff;
+    color: #334155;
+    border-color: #d1d5db;
+}
+
+.bpai-btn-secondary:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+}
+
+.bpai-btn-back {
+    background: #fff;
+    color: #64748b;
+    border-color: #e2e8f0;
+    padding: 10px 18px;
+}
+
+.bpai-btn-back:hover {
+    background: #f8fafc;
+    color: #334155;
+    border-color: #94a3b8;
+}
+
+.bpai-btn-next {
+    background: #2563eb;
+    color: #fff;
+    border-color: #2563eb;
+    min-width: 140px;
+}
+
+.bpai-btn-next:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+.bpai-btn-outline {
+    background: #fff;
+    color: #2563eb;
+    border-color: #2563eb;
+}
+
+.bpai-btn-outline:hover {
+    background: #eff6ff;
+}
+
+.bpai-btn-sm {
+    padding: 6px 14px;
+    font-size: 12px;
+}
+
+.bpai-btn-cancel {
+    background: #fff;
+    color: #dc2626;
+    border-color: #fca5a5;
+}
+
+.bpai-btn-cancel:hover {
+    background: #fef2f2;
+    border-color: #dc2626;
+}
+
+/* ---- Button Spinner ---- */
+.bpai-btn-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: bpai-spin .6s linear infinite;
+}
+
+/* ---- Confirmation Screen ---- */
+.bpai-confirmation-wrap {
+    text-align: center;
+    padding: 40px 20px;
+}
+
+.bpai-confirmation-icon {
+    margin-bottom: 20px;
+}
+
+.bpai-confirmation-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: #065f46;
+    margin: 0 0 8px;
+}
+
+.bpai-confirmation-ref {
+    font-size: 16px;
+    color: #2563eb;
+    font-weight: 700;
+    margin: 0 0 24px;
+    font-family: monospace;
+    letter-spacing: .5px;
+}
+
+.bpai-confirmation-details {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: left;
+    margin-bottom: 28px;
+    max-width: 420px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.bpai-confirmation-detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+    font-size: 14px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #475569;
+}
+
+.bpai-confirmation-detail-row:last-child {
+    border-bottom: none;
+}
+
+.bpai-confirmation-detail-row strong {
+    color: #1e293b;
+}
+
+.bpai-confirmation-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+/* ---- My Bookings List ---- */
+.bpai-booking-list-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.bpai-booking-list-wrap h3 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 20px;
+}
+
+.bpai-lookup-form {
+    margin-bottom: 24px;
+}
+
+.bpai-lookup-input-group {
+    display: flex;
+    gap: 10px;
+}
+
+.bpai-lookup-input-group .bpai-input {
+    flex: 1;
+}
+
+.bpai-my-bookings-table-wrap {
+    overflow-x: auto;
+}
+
+.bpai-my-bookings-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.bpai-my-bookings-table th {
+    text-align: left;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border-bottom: 2px solid #e2e8f0;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+    color: #64748b;
+}
+
+.bpai-my-bookings-table td {
+    padding: 12px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    vertical-align: middle;
+}
+
+.bpai-my-bookings-table tbody tr:hover {
+    background: #fafbfc;
+}
+
+.bpai-status-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+}
+
+.bpai-status-pending   { background: #fef3c7; color: #92400e; }
+.bpai-status-confirmed { background: #d1fae5; color: #065f46; }
+.bpai-status-cancelled { background: #fee2e2; color: #991b1b; }
+.bpai-status-completed { background: #dbeafe; color: #1e40af; }
+
+.bpai-no-bookings {
+    color: #64748b;
+    font-style: italic;
+    padding: 20px 0;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 768px) {
+    .bpai-services-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .bpai-slots-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .bpai-form-row-2 {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .bpai-step-indicator {
+        margin-bottom: 24px;
+    }
+
+    .bpai-step span {
+        display: none;
+    }
+
+    .bpai-step-line {
+        min-width: 16px;
+    }
+
+    .bpai-confirmation-detail-row {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .bpai-confirmation-actions {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .bpai-booking-list-wrap {
+        font-size: 13px;
+    }
+
+    .bpai-lookup-input-group {
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 480px) {
+    .bpai-slots-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .bpai-staff-grid {
+        justify-content: center;
+    }
+
+    .bpai-step-nav {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .bpai-step-nav .bpai-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .bpai-booking-form-wrap {
+        font-size: 14px;
+    }
+
+    .bpai-payment-methods {
+        gap: 8px;
+    }
+
+    .bpai-coupon-input-group {
+        flex-direction: column;
+    }
+}
+
+/* Stripe card element */
+.bpai-stripe-card-element {
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 12px 14px;
+    background: #fff;
+    transition: border-color 0.2s;
+}
+
+.bpai-stripe-card-element.StripeElement--focus {
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
+}
+
+.bpai-stripe-card-element.StripeElement--invalid {
+    border-color: #e74c3c;
+}
+
+.bpai-stripe-error {
+    color: #e74c3c;
+    font-size: 13px;
+    margin-top: 6px;
+    display: none;
+}
+
+/* Service card feature image */
+.bpai-service-image {
+    width: 100%;
+    height: 130px;
+    background-size: cover;
+    background-position: center;
+    border-radius: 6px 6px 0 0;
+    flex-shrink: 0;
+}

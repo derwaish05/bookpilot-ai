@@ -1,0 +1,315 @@
+/* =============================================================================
+   WP Booking Pro — Admin Styles
+   ============================================================================= */
+
+/* Base */
+.bpai-wrap { max-width: 1400px; }
+.bpai-wrap h1 { margin-bottom: 20px; }
+
+/* ---- Cards ---- */
+.bpai-card {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.05);
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+.bpai-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #e0e0e0;
+}
+.bpai-card-header h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+}
+
+/* ---- Stats Grid ---- */
+.bpai-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.bpai-stats-grid-3 { grid-template-columns: repeat(3, 1fr); }
+
+.bpai-stat-card {
+    display: flex;
+    align-items: center;
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    border-left: 4px solid transparent;
+}
+.bpai-stat-blue   { border-left-color: #3498db; }
+.bpai-stat-green  { border-left-color: #27ae60; }
+.bpai-stat-orange { border-left-color: #f39c12; }
+.bpai-stat-purple { border-left-color: #9b59b6; }
+
+.bpai-stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 15px;
+    flex-shrink: 0;
+}
+.bpai-stat-blue .bpai-stat-icon   { background: #ebf5fb; color: #3498db; }
+.bpai-stat-green .bpai-stat-icon  { background: #eafaf1; color: #27ae60; }
+.bpai-stat-orange .bpai-stat-icon { background: #fef9e7; color: #f39c12; }
+.bpai-stat-purple .bpai-stat-icon { background: #f5eef8; color: #9b59b6; }
+
+.bpai-stat-icon .dashicons { font-size: 22px; width: 22px; height: 22px; }
+.bpai-stat-content { display: flex; flex-direction: column; }
+.bpai-stat-number { font-size: 26px; font-weight: 700; color: #2c3e50; line-height: 1; }
+.bpai-stat-label  { font-size: 12px; color: #7f8c8d; margin-top: 4px; }
+
+/* ---- Dashboard Layout ---- */
+.bpai-dashboard-row { display: flex; gap: 20px; align-items: flex-start; }
+.bpai-col-wide  { flex: 1; }
+.bpai-col-narrow { width: 280px; flex-shrink: 0; }
+
+/* ---- Quick Actions ---- */
+.bpai-quick-actions { padding: 12px; }
+.bpai-quick-action {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 4px;
+    color: #2c3e50;
+    text-decoration: none;
+    font-size: 13px;
+    transition: background .15s;
+    margin-bottom: 4px;
+}
+.bpai-quick-action:hover { background: #f0f4f8; color: #3498db; }
+.bpai-quick-action .dashicons { margin-right: 8px; color: #3498db; }
+
+/* ---- Tables ---- */
+.bpai-table { border-collapse: collapse; width: 100%; }
+.bpai-table th, .bpai-table td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f0f0f0; }
+.bpai-table th { background: #f8f9fa; font-weight: 600; color: #555; }
+.bpai-table tbody tr:hover { background: #fafbfc; }
+.bpai-total-count { margin: 10px 15px 0; color: #666; font-style: italic; font-size: 13px; }
+
+/* ---- Badges ---- */
+.bpai-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+}
+.bpai-badge-pending   { background: #fef3cd; color: #856404; }
+.bpai-badge-confirmed { background: #d1e7dd; color: #0a3622; }
+.bpai-badge-cancelled { background: #f8d7da; color: #58151c; }
+.bpai-badge-completed { background: #cfe2ff; color: #084298; }
+.bpai-badge-active    { background: #d1e7dd; color: #0a3622; }
+.bpai-badge-inactive  { background: #e2e3e5; color: #41464b; }
+
+.bpai-badge-payment-paid    { background: #d1e7dd; color: #0a3622; }
+.bpai-badge-payment-unpaid  { background: #f8d7da; color: #58151c; }
+.bpai-badge-payment-pending { background: #fef3cd; color: #856404; }
+.bpai-badge-payment-refunded { background: #e2e3e5; color: #41464b; }
+
+/* ---- Filters ---- */
+.bpai-filters { margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bpai-filter-input, .bpai-filter-select {
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+    background: #fff;
+}
+.bpai-filter-select { padding-right: 20px; }
+
+/* ---- Pagination ---- */
+.bpai-pagination { padding: 12px 15px; display: flex; gap: 5px; }
+.bpai-pagination .button { min-width: 34px; text-align: center; }
+
+/* ---- Actions ---- */
+.bpai-actions { white-space: nowrap; }
+.bpai-actions .button { margin-right: 4px; }
+.bpai-actions .dashicons { font-size: 14px; width: 14px; height: 14px; line-height: 1.4; }
+
+/* ---- Two-Column Layout ---- */
+.bpai-two-col { display: flex; gap: 20px; align-items: flex-start; }
+.bpai-col-main    { flex: 1; }
+.bpai-col-sidebar { width: 340px; flex-shrink: 0; }
+
+/* ---- Forms ---- */
+.bpai-form-row { margin-bottom: 14px; }
+.bpai-form-row label { display: block; font-weight: 600; font-size: 12px; color: #444; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .4px; }
+.bpai-form-row input[type="text"],
+.bpai-form-row input[type="email"],
+.bpai-form-row input[type="url"],
+.bpai-form-row input[type="number"],
+.bpai-form-row input[type="time"],
+.bpai-form-row input[type="date"],
+.bpai-form-row textarea,
+.bpai-form-row select { width: 100%; border-radius: 4px; border: 1px solid #ccc; padding: 7px 10px; font-size: 13px; }
+.bpai-form-row input:focus,
+.bpai-form-row textarea:focus,
+.bpai-form-row select:focus { border-color: #3498db; outline: none; box-shadow: 0 0 0 2px rgba(52,152,219,.15); }
+.bpai-form-row-half { display: flex; gap: 10px; }
+.bpai-form-row-half > div { flex: 1; }
+.bpai-form-actions { margin-top: 18px; display: flex; gap: 8px; }
+
+/* ---- Feedback ---- */
+.bpai-feedback {
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 13px;
+}
+.bpai-feedback.success { background: #d1e7dd; color: #0a3622; border: 1px solid #a3cfbb; }
+.bpai-feedback.error   { background: #f8d7da; color: #58151c; border: 1px solid #f1aeb5; }
+
+/* ---- Checkboxes ---- */
+.bpai-checkbox-list { border: 1px solid #ddd; border-radius: 4px; padding: 8px; max-height: 140px; overflow-y: auto; }
+.bpai-checkbox-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; cursor: pointer; }
+.bpai-checkbox-item input { margin: 0; }
+
+/* ---- Schedule Grid ---- */
+.bpai-schedule-grid { border: 1px solid #ddd; border-radius: 4px; overflow: hidden; }
+.bpai-schedule-row {
+    display: flex;
+    align-items: center;
+    padding: 8px 10px;
+    border-bottom: 1px solid #f0f0f0;
+    gap: 10px;
+}
+.bpai-schedule-row:last-child { border-bottom: 0; }
+.bpai-day-toggle { display: flex; align-items: center; gap: 6px; width: 110px; font-size: 12px; cursor: pointer; }
+.bpai-day-times { display: flex; align-items: center; gap: 6px; flex: 1; }
+.bpai-day-times input[type="time"] { padding: 4px 6px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; }
+.bpai-hidden { display: none !important; }
+
+/* ---- Settings ---- */
+.bpai-settings-container { display: flex; gap: 0; background: #fff; border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden; }
+.bpai-settings-tabs {
+    width: 200px;
+    flex-shrink: 0;
+    background: #f8f9fa;
+    border-right: 1px solid #e0e0e0;
+    padding: 15px 0;
+}
+.bpai-tab-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 18px;
+    color: #444;
+    text-decoration: none;
+    font-size: 13px;
+    border-left: 3px solid transparent;
+    transition: all .15s;
+}
+.bpai-tab-link:hover  { background: #eef0f2; color: #2c3e50; }
+.bpai-tab-link.active { background: #fff; color: #3498db; border-left-color: #3498db; font-weight: 600; }
+.bpai-tab-link .dashicons { font-size: 16px; width: 16px; height: 16px; }
+
+.bpai-settings-content { flex: 1; }
+.bpai-tab-panel { display: none; padding: 25px; }
+.bpai-tab-panel.active { display: block; }
+.bpai-settings-table td, .bpai-settings-table th { padding: 12px 10px; }
+.bpai-settings-footer { padding: 20px 25px; border-top: 1px solid #eee; background: #fafafa; }
+
+/* ---- Calendar ---- */
+.bpai-calendar-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+.bpai-calendar-filters { display: flex; gap: 8px; }
+.bpai-calendar-legend { display: flex; gap: 14px; align-items: center; }
+.bpai-legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #555; }
+.bpai-legend-item span { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+
+/* ---- Modal ---- */
+.bpai-modal { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; }
+.bpai-modal-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
+.bpai-modal-content {
+    position: relative;
+    background: #fff;
+    border-radius: 8px;
+    width: 480px;
+    max-width: 95vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3);
+    z-index: 1;
+}
+.bpai-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid #eee;
+}
+.bpai-modal-header h3 { margin: 0; font-size: 16px; }
+.bpai-modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #999; line-height: 1; }
+.bpai-modal-close:hover { color: #333; }
+.bpai-modal-body { padding: 20px; }
+.bpai-modal-body table { width: 100%; }
+.bpai-modal-body th { text-align: left; width: 40%; color: #666; font-size: 12px; padding: 6px 0; }
+.bpai-modal-body td { font-size: 13px; padding: 6px 0; }
+.bpai-modal-footer {
+    padding: 12px 20px;
+    border-top: 1px solid #eee;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: #fafafa;
+}
+
+/* ---- Reports ---- */
+.bpai-report-filter-form { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bpai-report-row { display: flex; gap: 20px; }
+.bpai-report-col { flex: 1; }
+
+/* ---- Detail Page ---- */
+.bpai-detail-grid { display: flex; gap: 20px; align-items: flex-start; }
+.bpai-detail-main { flex: 1; }
+.bpai-detail-sidebar { width: 260px; flex-shrink: 0; }
+.bpai-detail-table { width: 100%; border-collapse: collapse; }
+.bpai-detail-table th, .bpai-detail-table td { padding: 10px 15px; border-bottom: 1px solid #f5f5f5; font-size: 13px; vertical-align: top; }
+.bpai-detail-table th { width: 38%; color: #666; font-weight: 600; }
+.bpai-detail-table tr:last-child th,
+.bpai-detail-table tr:last-child td { border-bottom: 0; }
+
+/* ---- Status Select ---- */
+.bpai-status-select {
+    padding: 3px 6px;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+/* ---- Conditional Fields ---- */
+.bpai-conditional-fields { padding: 12px; background: #f9f9f9; border: 1px solid #e0e0e0; border-radius: 4px; }
+
+/* ---- Responsive ---- */
+@media (max-width: 1100px) {
+    .bpai-stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .bpai-stats-grid-3 { grid-template-columns: repeat(2, 1fr); }
+    .bpai-two-col { flex-direction: column; }
+    .bpai-col-sidebar, .bpai-col-narrow, .bpai-detail-sidebar { width: 100%; }
+    .bpai-dashboard-row { flex-direction: column; }
+    .bpai-report-row { flex-direction: column; }
+}
+
+@media (max-width: 782px) {
+    .bpai-stats-grid { grid-template-columns: 1fr 1fr; }
+    .bpai-settings-container { flex-direction: column; }
+    .bpai-settings-tabs { width: 100%; border-right: 0; border-bottom: 1px solid #e0e0e0; display: flex; flex-wrap: wrap; padding: 5px; }
+    .bpai-tab-link { border-left: 0; border-bottom: 3px solid transparent; padding: 8px 12px; }
+    .bpai-tab-link.active { border-left-color: transparent; border-bottom-color: #3498db; }
+}
