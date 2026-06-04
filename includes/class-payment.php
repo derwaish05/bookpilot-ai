@@ -271,37 +271,57 @@ class BPAI_Payment {
      * Handle Stripe webhook events with signature verification.
      */
     public function handle_stripe_webhook() {
-        $payload   = file_get_contents( 'php://input' );
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Stripe webhook signature must be kept verbatim for HMAC comparison; sanitizing would corrupt the hash.
-        $sig       = isset( $_SERVER['HTTP_STRIPE_SIGNATURE'] ) ? wp_unslash( $_SERVER['HTTP_STRIPE_SIGNATURE'] ) : '';
         $wh_secret = get_option( 'bpai_stripe_webhook_secret', '' );
 
-        // Verify signature if webhook secret is configured
-        if ( ! empty( $wh_secret ) && ! empty( $sig ) ) {
-            $timestamp   = null;
-            $signatures  = array();
+        // Mandatory: refuse to process the webhook unless a signing secret is configured.
+        // Without this, the public endpoint could be hit by anyone to flip booking
+        // payment_status/status, since this callback is authenticated only by the
+        // Stripe-Signature HMAC.
+        if ( empty( $wh_secret ) ) {
+            status_header( 401 );
+            return;
+        }
 
-            foreach ( explode( ',', $sig ) as $part ) {
-                $part = trim( $part );
-                if ( strncmp( $part, 't=', 2 ) === 0 ) {
-                    $timestamp = substr( $part, 2 );
-                } elseif ( strncmp( $part, 'v1=', 3 ) === 0 ) {
-                    $signatures[] = substr( $part, 3 );
-                }
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Stripe webhook signature must be kept verbatim for HMAC comparison; sanitizing would corrupt the hash.
+        $sig = isset( $_SERVER['HTTP_STRIPE_SIGNATURE'] ) ? wp_unslash( $_SERVER['HTTP_STRIPE_SIGNATURE'] ) : '';
+        if ( empty( $sig ) ) {
+            status_header( 401 );
+            return;
+        }
+
+        $payload = file_get_contents( 'php://input' );
+
+        $timestamp  = null;
+        $signatures = array();
+
+        foreach ( explode( ',', $sig ) as $part ) {
+            $part = trim( $part );
+            if ( strncmp( $part, 't=', 2 ) === 0 ) {
+                $timestamp = substr( $part, 2 );
+            } elseif ( strncmp( $part, 'v1=', 3 ) === 0 ) {
+                $signatures[] = substr( $part, 3 );
             }
+        }
 
-            if ( $timestamp === null || empty( $signatures ) ) {
-                status_header( 400 );
-                return;
+        if ( $timestamp === null || empty( $signatures ) ) {
+            status_header( 400 );
+            return;
+        }
+
+        $signed_payload = $timestamp . '.' . $payload;
+        $expected       = hash_hmac( 'sha256', $signed_payload, $wh_secret );
+
+        $signature_valid = false;
+        foreach ( $signatures as $candidate ) {
+            if ( hash_equals( $expected, $candidate ) ) {
+                $signature_valid = true;
+                break;
             }
+        }
 
-            $signed_payload = $timestamp . '.' . $payload;
-            $expected       = hash_hmac( 'sha256', $signed_payload, $wh_secret );
-
-            if ( ! in_array( $expected, $signatures, true ) ) {
-                status_header( 400 );
-                return;
-            }
+        if ( ! $signature_valid ) {
+            status_header( 400 );
+            return;
         }
 
         $event = json_decode( $payload, true );

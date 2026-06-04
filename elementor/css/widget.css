@@ -4,7 +4,7 @@
 
 /* ── CSS Custom Properties (defaults; overridden by Elementor style controls) */
 .bpai-el-wrap {
-    --bpai-el-primary:       #3498db;
+    --bpai-el-primary:       #3858e9;
     --bpai-el-primary-hover: #2980b9;
     --bpai-el-accent:        #2ecc71;
     --bpai-el-text:          #2c3e50;
@@ -552,7 +552,7 @@
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: var(--bpai-el-primary, #3498db);
+    background: var(--bpai-el-primary, #3858e9);
 }
 
 @keyframes wpbpElSlideUp {
@@ -1037,3 +1037,6 @@ textarea.bpai-el-input { resize: vertical; min-height: 80px; }
     .bpai-el-row-meta { flex-direction: row; width: 100%; justify-content: space-between; padding: 12px; }
     .bpai-el-staff-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ── Staff-locked booking flow (Staff widget "Book Now") ───────────────────── */
+.bpai-el-staff-locked .bpai-el-panel[data-panel="2"] .bpai-el-prev-step { display: none; }

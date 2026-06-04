@@ -42,6 +42,9 @@ $staff_list   = $db->get_staff_list();
 ?>
 <div class="wrap bpai-wrap">
     <h1 class="wp-heading-inline"><?php esc_html_e( 'Bookings', 'bookpilot-ai' ); ?></h1>
+    <a href="<?php echo esc_url( admin_url( 'admin.php?page=bpai-create-booking' ) ); ?>" class="button button-primary page-title-action">
+        + <?php esc_html_e( 'New Booking', 'bookpilot-ai' ); ?>
+    </a>
     <hr class="wp-header-end">
 
     <div class="bpai-filters">

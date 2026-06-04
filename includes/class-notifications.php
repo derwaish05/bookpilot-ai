@@ -13,13 +13,29 @@ class BPAI_Notifications {
         $this->db = new BPAI_Database();
     }
 
+    /** Accent colors per trigger event, used for the HTML email header. */
+    private function accent_for( $event ) {
+        $map = array(
+            'approved'    => '#27ae60',
+            'pending'     => '#f39c12',
+            'cancelled'   => '#e74c3c',
+            'rejected'    => '#e74c3c',
+            'rescheduled' => '#3858e9',
+            'reminder'    => '#3858e9',
+            'follow_up'   => '#8e44ad',
+        );
+        return $map[ $event ] ?? '#3858e9';
+    }
+
     /**
-     * Send booking confirmation to customer and admin.
+     * Fire all enabled, immediate notifications for an event.
      *
-     * @param int $booking_id
-     * @return bool
+     * @param string $event      Trigger slug (approved, pending, cancelled, …).
+     * @param int    $booking_id
+     * @param array  $extra       Optional extra placeholder values (e.g. reason).
+     * @return bool  True if at least one email was sent.
      */
-    public function send_booking_confirmation( $booking_id ) {
+    public function trigger( $event, $booking_id, $extra = array() ) {
         if ( ! get_option( 'bpai_enable_email_notifications', 1 ) ) {
             return false;
         }
@@ -29,31 +45,277 @@ class BPAI_Notifications {
             return false;
         }
 
-        $placeholders = $this->build_placeholders( $booking );
-        $subject      = $this->replace_placeholders( get_option( 'bpai_confirmation_subject', 'Booking Confirmation – {service_name}' ), $placeholders );
-        $template     = get_option( 'bpai_confirmation_template', '' );
+        $notifications = $this->db->get_notifications( array(
+            'trigger_event' => $event,
+            'enabled'       => 1,
+            'channel'       => 'email',
+            'timing_type'   => 'immediate',
+        ) );
 
-        if ( empty( trim( $template ) ) ) {
-            $template = "Hi {customer_name},\n\nYour booking is confirmed!\n\nBooking Details:\n• Service: {service_name}\n• Staff: {staff_name}\n• Date: {date}\n• Time: {time}\n• Total: {price}\n• Reference: {booking_id}\n\nIf you need to change or cancel your appointment please contact us.\n\nThank you,\n{company_name}";
+        // Apply service + appointment-status filters, then send-only exclusivity.
+        $candidates = array();
+        foreach ( $notifications as $notification ) {
+            if ( $this->notification_matches_booking( $notification, $booking ) ) {
+                $candidates[] = $notification;
+            }
         }
+        $candidates = $this->apply_send_only( $candidates );
 
-        $message      = $this->replace_placeholders( $template, $placeholders );
-        $html_message = $this->build_html_email( $subject, $message, $booking, '#27ae60' );
-
-        // Send to customer
-        $customer_sent = $this->send_email( $booking->customer_email, $subject, $html_message );
-
-        // Send to admin
-        $admin_email   = get_option( 'bpai_admin_email', get_option( 'admin_email' ) );
-        $admin_subject = sprintf( 'New Booking: %s by %s', $booking->service_name, $booking->customer_name );
-        $admin_html    = $this->build_admin_email( $booking );
-        $this->send_email( $admin_email, $admin_subject, $admin_html );
-
-        return $customer_sent;
+        $sent_any = false;
+        foreach ( $candidates as $notification ) {
+            if ( $this->send_notification_row( $notification, $booking, $extra ) ) {
+                $sent_any = true;
+            }
+        }
+        return $sent_any;
     }
 
     /**
-     * Send booking reminder to customer.
+     * Does a notification's service + appointment-status filters match a booking?
+     *
+     * @param object $notification
+     * @param object $booking
+     * @return bool
+     */
+    private function notification_matches_booking( $notification, $booking ) {
+        // Appointment status filter.
+        $status = $notification->appointment_status ?? 'any';
+        if ( $status && $status !== 'any' && isset( $booking->status ) && $booking->status !== $status ) {
+            return false;
+        }
+
+        // Service filter ('' = all services).
+        $svc = isset( $notification->services ) ? trim( (string) $notification->services ) : '';
+        if ( $svc !== '' ) {
+            $ids = array_values( array_filter( array_map( 'absint', explode( ',', $svc ) ) ) );
+            if ( ! empty( $ids ) && ( empty( $booking->service_id ) || ! in_array( (int) $booking->service_id, $ids, true ) ) ) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * If any matching notification is flagged "send only this" for specific
+     * services, suppress the generic (all-services) ones for this booking.
+     *
+     * @param array $candidates
+     * @return array
+     */
+    private function apply_send_only( $candidates ) {
+        $exclusive = false;
+        foreach ( $candidates as $n ) {
+            if ( (int) ( $n->send_only ?? 0 ) === 1 && trim( (string) ( $n->services ?? '' ) ) !== '' ) {
+                $exclusive = true;
+                break;
+            }
+        }
+        if ( ! $exclusive ) {
+            return $candidates;
+        }
+        return array_values( array_filter( $candidates, function ( $n ) {
+            return trim( (string) ( $n->services ?? '' ) ) !== '';
+        } ) );
+    }
+
+    /**
+     * Cron entry point: send scheduled (before / after) notifications whose
+     * window has been reached, deduping via the notification log.
+     *
+     * @return void
+     */
+    public function process_scheduled() {
+        if ( ! get_option( 'bpai_enable_email_notifications', 1 ) ) {
+            return;
+        }
+
+        $notifications = $this->db->get_notifications( array(
+            'enabled' => 1,
+            'channel' => 'email',
+        ) );
+
+        $now = current_time( 'timestamp' );
+
+        foreach ( $notifications as $notification ) {
+            if ( ! in_array( $notification->timing_type, array( 'before', 'after' ), true ) ) {
+                continue;
+            }
+
+            $offset_secs = (int) $notification->timing_offset * 60;
+
+            // Pull a reasonable window of bookings around now to evaluate.
+            $bookings = $this->db->get_bookings( array(
+                'per_page'  => 500,
+                'date_from' => gmdate( 'Y-m-d', $now - DAY_IN_SECONDS * 3 ),
+                'date_to'   => gmdate( 'Y-m-d', $now + DAY_IN_SECONDS * 30 ),
+            ) );
+
+            foreach ( $bookings as $booking ) {
+                if ( ! in_array( $booking->status, array( 'confirmed', 'completed' ), true ) ) {
+                    continue;
+                }
+                if ( ! $this->notification_matches_booking( $notification, $booking ) ) {
+                    continue;
+                }
+
+                $appt_ts = strtotime( $booking->booking_date . ' ' . $booking->start_time );
+                if ( ! $appt_ts ) {
+                    continue;
+                }
+
+                $target_ts = ( $notification->timing_type === 'before' )
+                    ? $appt_ts - $offset_secs
+                    : $appt_ts + $offset_secs;
+
+                // Due when we've passed the target time but no more than one cron interval ago,
+                // and (for 'before') the appointment hasn't already happened.
+                $is_due = ( $now >= $target_ts ) && ( $now - $target_ts <= HOUR_IN_SECONDS * 2 );
+                if ( $notification->timing_type === 'before' && $now > $appt_ts ) {
+                    $is_due = false;
+                }
+                if ( ! $is_due ) {
+                    continue;
+                }
+
+                if ( $this->db->notification_already_sent( $notification->id, $booking->id ) ) {
+                    continue;
+                }
+
+                if ( $this->send_notification_row( $notification, $booking ) ) {
+                    $this->db->log_notification_sent( $notification->id, $booking->id );
+                }
+            }
+        }
+    }
+
+    /**
+     * Render and send a single notification row for a booking.
+     *
+     * @param object $notification
+     * @param object $booking
+     * @param array  $extra
+     * @return bool
+     */
+    private function send_notification_row( $notification, $booking, $extra = array() ) {
+        $placeholders = $this->build_placeholders( $booking );
+        if ( ! empty( $extra['reason'] ) ) {
+            $placeholders['{reason}'] = esc_html( $extra['reason'] );
+        }
+
+        $subject = $this->replace_placeholders( $notification->subject, $placeholders );
+        $message = $this->replace_placeholders( $notification->body, $placeholders );
+        $is_html = ( $message !== wp_strip_all_tags( $message ) );
+        $html    = $this->build_html_email( $subject, $message, $booking, $this->accent_for( $notification->trigger_event ), $is_html );
+
+        $sent = false;
+        foreach ( $this->recipient_types( $notification ) as $type ) {
+            $to = $this->resolve_recipient_email( $type, $notification, $booking );
+            if ( ! empty( $to ) && $this->send_email( $to, $subject, $html ) ) {
+                $sent = true;
+            }
+        }
+        return $sent;
+    }
+
+    /**
+     * The list of recipient types for a notification (CSV with legacy fallback).
+     *
+     * @param object $notification
+     * @return array
+     */
+    private function recipient_types( $notification ) {
+        $raw = ! empty( $notification->recipients ) ? $notification->recipients : ( $notification->recipient ?? 'customer' );
+        $out = array();
+        foreach ( explode( ',', (string) $raw ) as $r ) {
+            $r = trim( $r );
+            if ( $r !== '' && ! in_array( $r, $out, true ) ) {
+                $out[] = $r;
+            }
+        }
+        return $out ? $out : array( 'customer' );
+    }
+
+    /**
+     * Resolve the destination email for one recipient type.
+     *
+     * @param string $type
+     * @param object $notification
+     * @param object $booking
+     * @return string
+     */
+    private function resolve_recipient_email( $type, $notification, $booking ) {
+        switch ( $type ) {
+            case 'admin':
+                return get_option( 'bpai_admin_email', get_option( 'admin_email' ) );
+            case 'employee':
+                if ( ! empty( $booking->staff_id ) ) {
+                    $staff = $this->db->get_staff( $booking->staff_id );
+                    if ( $staff && ! empty( $staff->email ) ) {
+                        return $staff->email;
+                    }
+                }
+                return '';
+            case 'custom':
+                return $notification->custom_email;
+            case 'customer':
+            default:
+                return $booking->customer_email;
+        }
+    }
+
+    /**
+     * Send a test email for a notification using the most recent booking
+     * (or sample data when there are no bookings yet).
+     *
+     * @param int    $notification_id
+     * @param string $to
+     * @return bool
+     */
+    public function send_test( $notification_id, $to ) {
+        $notification = $this->db->get_notification( $notification_id );
+        if ( ! $notification || ! is_email( $to ) ) {
+            return false;
+        }
+
+        $recent  = $this->db->get_bookings( array( 'per_page' => 1, 'orderby' => 'id', 'order' => 'DESC' ) );
+        $booking = ! empty( $recent ) ? $recent[0] : (object) array(
+            'id'             => 0,
+            'customer_name'  => 'Jane Doe',
+            'customer_email' => $to,
+            'customer_phone' => '+1 555 0100',
+            'service_name'   => 'Sample Service',
+            'staff_name'     => 'Sample Staff',
+            'staff_id'       => 0,
+            'booking_date'   => gmdate( 'Y-m-d' ),
+            'start_time'     => '10:00:00',
+            'end_time'       => '11:00:00',
+            'total_price'    => 0,
+            'status'         => 'confirmed',
+            'payment_method' => 'cash',
+            'notes'          => '',
+        );
+
+        $placeholders = $this->build_placeholders( $booking );
+        $subject      = '[TEST] ' . $this->replace_placeholders( $notification->subject, $placeholders );
+        $message      = $this->replace_placeholders( $notification->body, $placeholders );
+        $is_html      = ( $message !== wp_strip_all_tags( $message ) );
+        $html         = $this->build_html_email( $subject, $message, $booking, $this->accent_for( $notification->trigger_event ), $is_html );
+
+        return $this->send_email( $to, $subject, $html );
+    }
+
+    /**
+     * Send booking confirmation (fires the "approved" event notifications).
+     *
+     * @param int $booking_id
+     * @return bool
+     */
+    public function send_booking_confirmation( $booking_id ) {
+        return $this->trigger( 'approved', $booking_id );
+    }
+
+    /**
+     * Send booking reminder (immediate, ignores scheduling — for manual use).
      *
      * @param int $booking_id
      * @return bool
@@ -62,66 +324,43 @@ class BPAI_Notifications {
         if ( ! get_option( 'bpai_enable_email_notifications', 1 ) ) {
             return false;
         }
-
         $booking = $this->db->get_booking( $booking_id );
         if ( ! $booking ) {
             return false;
         }
-
-        $placeholders = $this->build_placeholders( $booking );
-        $subject      = $this->replace_placeholders( get_option( 'bpai_reminder_subject', 'Reminder: Your appointment tomorrow – {service_name}' ), $placeholders );
-        $template     = get_option( 'bpai_reminder_template', '' );
-
-        if ( empty( trim( $template ) ) ) {
-            $template = "Hi {customer_name},\n\nThis is a friendly reminder about your upcoming appointment.\n\nAppointment Details:\n• Service: {service_name}\n• Staff: {staff_name}\n• Date: {date}\n• Time: {time}\n• Reference: {booking_id}\n\nWe look forward to seeing you!\n\n{company_name}";
+        $notifications = $this->db->get_notifications( array(
+            'trigger_event' => 'reminder',
+            'enabled'       => 1,
+            'channel'       => 'email',
+        ) );
+        $sent = false;
+        foreach ( $notifications as $notification ) {
+            if ( $this->send_notification_row( $notification, $booking ) ) {
+                $sent = true;
+            }
         }
-
-        $message      = $this->replace_placeholders( $template, $placeholders );
-        $html_message = $this->build_html_email( $subject, $message, $booking, '#3498db' );
-
-        return $this->send_email( $booking->customer_email, $subject, $html_message );
+        return $sent;
     }
 
     /**
-     * Send cancellation notice to customer.
+     * Send cancellation notice (fires the "cancelled" event notifications).
      *
      * @param int    $booking_id
-     * @param string $reason     Optional cancellation reason.
+     * @param string $reason
      * @return bool
      */
     public function send_cancellation_notice( $booking_id, $reason = '' ) {
-        if ( ! get_option( 'bpai_enable_email_notifications', 1 ) ) {
-            return false;
-        }
+        return $this->trigger( 'cancelled', $booking_id, array( 'reason' => $reason ) );
+    }
 
-        $booking = $this->db->get_booking( $booking_id );
-        if ( ! $booking ) {
-            return false;
-        }
-
-        $placeholders = $this->build_placeholders( $booking );
-        if ( $reason ) {
-            $placeholders['{reason}'] = esc_html( $reason );
-        }
-
-        $subject      = $this->replace_placeholders( get_option( 'bpai_cancellation_subject', 'Booking Cancelled – {service_name}' ), $placeholders );
-        $template     = get_option( 'bpai_cancellation_template', '' );
-
-        if ( empty( trim( $template ) ) ) {
-            $template = "Hi {customer_name},\n\nYour booking has been cancelled.\n\nCancelled Booking:\n• Service: {service_name}\n• Date: {date}\n• Time: {time}\n• Reference: {booking_id}\n\nIf you did not request this cancellation or have any questions, please contact us.\n\n{company_name}";
-        }
-
-        $message      = $this->replace_placeholders( $template, $placeholders );
-        $html_message = $this->build_html_email( $subject, $message, $booking, '#e74c3c' );
-
-        // Notify customer
-        $customer_sent = $this->send_email( $booking->customer_email, $subject, $html_message );
-
-        // Notify admin
-        $admin_email = get_option( 'bpai_admin_email', get_option( 'admin_email' ) );
-        $this->send_email( $admin_email, $subject, $html_message );
-
-        return $customer_sent;
+    /**
+     * Send rescheduled notice (fires the "rescheduled" event notifications).
+     *
+     * @param int $booking_id
+     * @return bool
+     */
+    public function send_rescheduled_notice( $booking_id ) {
+        return $this->trigger( 'rescheduled', $booking_id );
     }
 
     /**
@@ -135,12 +374,21 @@ class BPAI_Notifications {
         $date_format     = get_option( 'bpai_date_format', 'Y-m-d' );
         $time_format     = get_option( 'bpai_time_format', 'H:i' );
 
+        $staff_email = '';
+        if ( ! empty( $booking->staff_id ) ) {
+            $staff = $this->db->get_staff( $booking->staff_id );
+            if ( $staff && ! empty( $staff->email ) ) {
+                $staff_email = $staff->email;
+            }
+        }
+
         return array(
             '{customer_name}'   => esc_html( $booking->customer_name ),
             '{customer_email}'  => esc_html( $booking->customer_email ),
             '{customer_phone}'  => esc_html( $booking->customer_phone ?? '' ),
             '{service_name}'    => esc_html( $booking->service_name ),
             '{staff_name}'      => esc_html( isset( $booking->staff_name ) && $booking->staff_name ? $booking->staff_name : __( 'N/A', 'bookpilot-ai' ) ),
+            '{staff_email}'     => esc_html( $staff_email ),
             '{date}'            => gmdate( $date_format, strtotime( $booking->booking_date ) ),
             '{time}'            => gmdate( $time_format, strtotime( $booking->booking_date . ' ' . $booking->start_time ) ),
             '{start_time}'      => gmdate( $time_format, strtotime( $booking->booking_date . ' ' . $booking->start_time ) ),
@@ -176,9 +424,11 @@ class BPAI_Notifications {
      * @param string $accent  Hex color for the header bar.
      * @return string HTML string.
      */
-    private function build_html_email( $title, $message, $booking, $accent = '#27ae60' ) {
+    private function build_html_email( $title, $message, $booking, $accent = '#27ae60', $is_html = false ) {
         $company      = esc_html( get_option( 'bpai_company_name', get_bloginfo( 'name' ) ) );
-        $body_text    = nl2br( esc_html( $message ) );
+        // Rich-text bodies are already wp_kses_post-sanitised on save; plain
+        // bodies get newline → <br> conversion with escaping.
+        $body_text    = $is_html ? wp_kses_post( $message ) : nl2br( esc_html( $message ) );
         $site_url     = esc_url( home_url() );
         $accent_esc   = esc_attr( $accent );
 

@@ -3,7 +3,7 @@
    ============================================================================= */
 
 /* Base */
-.bpai-wrap { max-width: 1400px; }
+.bpai-wrap { max-width: 100%; }
 .bpai-wrap h1 { margin-bottom: 20px; }
 
 /* ---- Cards ---- */
@@ -48,7 +48,7 @@
     box-shadow: 0 2px 8px rgba(0,0,0,.08);
     border-left: 4px solid transparent;
 }
-.bpai-stat-blue   { border-left-color: #3498db; }
+.bpai-stat-blue   { border-left-color: #3858e9; }
 .bpai-stat-green  { border-left-color: #27ae60; }
 .bpai-stat-orange { border-left-color: #f39c12; }
 .bpai-stat-purple { border-left-color: #9b59b6; }
@@ -63,7 +63,7 @@
     margin-right: 15px;
     flex-shrink: 0;
 }
-.bpai-stat-blue .bpai-stat-icon   { background: #ebf5fb; color: #3498db; }
+.bpai-stat-blue .bpai-stat-icon   { background: #ebf5fb; color: #3858e9; }
 .bpai-stat-green .bpai-stat-icon  { background: #eafaf1; color: #27ae60; }
 .bpai-stat-orange .bpai-stat-icon { background: #fef9e7; color: #f39c12; }
 .bpai-stat-purple .bpai-stat-icon { background: #f5eef8; color: #9b59b6; }
@@ -91,8 +91,8 @@
     transition: background .15s;
     margin-bottom: 4px;
 }
-.bpai-quick-action:hover { background: #f0f4f8; color: #3498db; }
-.bpai-quick-action .dashicons { margin-right: 8px; color: #3498db; }
+.bpai-quick-action:hover { background: #f0f4f8; color: #3858e9; }
+.bpai-quick-action .dashicons { margin-right: 8px; color: #3858e9; }
 
 /* ---- Tables ---- */
 .bpai-table { border-collapse: collapse; width: 100%; }
@@ -162,7 +162,7 @@
 .bpai-form-row select { width: 100%; border-radius: 4px; border: 1px solid #ccc; padding: 7px 10px; font-size: 13px; }
 .bpai-form-row input:focus,
 .bpai-form-row textarea:focus,
-.bpai-form-row select:focus { border-color: #3498db; outline: none; box-shadow: 0 0 0 2px rgba(52,152,219,.15); }
+.bpai-form-row select:focus { border-color: #3858e9; outline: none; box-shadow: 0 0 0 2px rgba(52,152,219,.15); }
 .bpai-form-row-half { display: flex; gap: 10px; }
 .bpai-form-row-half > div { flex: 1; }
 .bpai-form-actions { margin-top: 18px; display: flex; gap: 8px; }
@@ -218,7 +218,7 @@
     transition: all .15s;
 }
 .bpai-tab-link:hover  { background: #eef0f2; color: #2c3e50; }
-.bpai-tab-link.active { background: #fff; color: #3498db; border-left-color: #3498db; font-weight: 600; }
+.bpai-tab-link.active { background: #fff; color: #3858e9; border-left-color: #3858e9; font-weight: 600; }
 .bpai-tab-link .dashicons { font-size: 16px; width: 16px; height: 16px; }
 
 .bpai-settings-content { flex: 1; }
@@ -311,5 +311,32 @@
     .bpai-settings-container { flex-direction: column; }
     .bpai-settings-tabs { width: 100%; border-right: 0; border-bottom: 1px solid #e0e0e0; display: flex; flex-wrap: wrap; padding: 5px; }
     .bpai-tab-link { border-left: 0; border-bottom: 3px solid transparent; padding: 8px 12px; }
-    .bpai-tab-link.active { border-left-color: transparent; border-bottom-color: #3498db; }
+    .bpai-tab-link.active { border-left-color: transparent; border-bottom-color: #3858e9; }
 }
+
+/* ── Notifications: enable toggle switch ───────────────────────────────────── */
+.bpai-switch { position: relative; display: inline-block; width: 40px; height: 22px; vertical-align: middle; }
+.bpai-switch input { opacity: 0; width: 0; height: 0; }
+.bpai-switch-slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: #ccd0d4; border-radius: 22px; transition: background .2s;
+}
+.bpai-switch-slider:before {
+    content: ""; position: absolute; height: 16px; width: 16px;
+    left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: transform .2s;
+}
+.bpai-switch input:checked + .bpai-switch-slider { background: #3858e9; }
+.bpai-switch input:checked + .bpai-switch-slider:before { transform: translateX(18px); }
+
+/* ── Notifications: placeholder chips ──────────────────────────────────────── */
+.bpai-notif-placeholders { display: flex; flex-wrap: wrap; gap: 5px; }
+.bpai-notif-placeholders .bpai-ph-chip { font-family: monospace; font-size: 11px; height: auto; padding: 2px 7px; }
+
+/* ── Notifications: action event buttons & radios ──────────────────────────── */
+.bpai-action-events { display: flex; flex-wrap: wrap; gap: 8px; }
+.bpai-action-event.bpai-action-active {
+    background: #3858e9 !important; border-color: #3858e9 !important; color: #fff !important;
+}
+.bpai-inline-radio { display: inline-flex; align-items: center; gap: 5px; margin-right: 18px; }
+.bpai-form-row-half { display: flex; gap: 10px; }
+.bpai-form-row-half > div { flex: 1; }

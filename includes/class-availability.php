@@ -287,6 +287,10 @@ class BPAI_Availability {
      * @param int $day_of_week  0 = Sunday … 6 = Saturday.
      * @return array
      */
+    public function get_staff_working_info_public( $staff_id, $day_of_week ) {
+        return $this->get_staff_working_info( $staff_id, $day_of_week );
+    }
+
     private function get_staff_working_info( $staff_id, $day_of_week ) {
         $staff = $this->db->get_staff( absint( $staff_id ) );
 
@@ -295,8 +299,14 @@ class BPAI_Availability {
             $template = $this->db->get_timeslot_template( absint( $staff->timeslot_template_id ) );
 
             if ( $template ) {
-                $working_days = json_decode( $template->days, true );
-                $is_working   = is_array( $working_days ) && in_array( $day_of_week, array_map( 'intval', $working_days ), true );
+                $raw_days = $template->days ?? '';
+                if ( strpos( $raw_days, '[' ) !== false ) {
+                    $working_days = json_decode( $raw_days, true );
+                } else {
+                    // comma-separated fallback e.g. "1,2,3,4,5"
+                    $working_days = array_filter( array_map( 'trim', explode( ',', $raw_days ) ), 'strlen' );
+                }
+                $is_working = is_array( $working_days ) && in_array( $day_of_week, array_map( 'intval', $working_days ), true );
 
                 return array(
                     'is_working' => $is_working,

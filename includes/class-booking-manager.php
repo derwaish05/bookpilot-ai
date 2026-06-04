@@ -278,6 +278,7 @@ class BPAI_Booking_Manager {
         ) );
 
         if ( $result ) {
+            $this->notifications->send_rescheduled_notice( $booking_id );
             do_action( 'bpai_booking_rescheduled', $booking_id, $new_date, $new_start_time );
         }
 

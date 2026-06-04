@@ -138,9 +138,40 @@
             $('body').css('overflow', 'hidden');
         },
 
+        /**
+         * Open the booking modal locked to a specific staff member and service.
+         * Used by the Staff widget's "Book Now" → service picker flow. Skips the
+         * staff-selection step entirely and jumps to Date & Time.
+         *
+         * @param {jQuery} $wrap A .bpai-el-wrap containing the modal (carries data-nonce).
+         * @param {Object} opts  { serviceId, serviceName, servicePrice, staffId, staffName }
+         */
+        openLockedStaff: function ($wrap, opts) {
+            var $modal = $wrap.find('.bpai-el-modal');
+            if (!$modal.length) return;
+
+            WPBPWidget.resetModal($modal);
+
+            WPBPWidget.state.serviceId    = parseInt(opts.serviceId, 10) || 0;
+            WPBPWidget.state.serviceName  = opts.serviceName || '';
+            WPBPWidget.state.servicePrice = parseFloat(opts.servicePrice) || 0;
+            WPBPWidget.state.totalPrice   = WPBPWidget.state.servicePrice;
+            WPBPWidget.state.staffId      = parseInt(opts.staffId, 10) || 0;
+            WPBPWidget.state.staffName    = opts.staffName || '';
+
+            $modal.find('.bpai-el-modal-service-name').text(WPBPWidget.state.serviceName);
+
+            // Mark the modal as staff-locked so the Staff step is skipped/hidden.
+            $modal.addClass('bpai-el-staff-locked');
+
+            WPBPWidget.showModal($modal);
+            WPBPWidget.goToStep($modal, 2);
+        },
+
         onCloseModal: function () {
             var $modal = $('.bpai-el-modal');
             WPBPWidget.resetModal($modal);
+            $modal.removeClass('bpai-el-staff-locked');
             $modal.hide();
             $('body').css('overflow', '');
         },
@@ -309,6 +340,10 @@
             // Skip date/time step when going back if it was pre-filled from calendar
             if (step === 3 && WPBPWidget._calPrefilledDate && WPBPWidget._calPrefilledTime) {
                 prevStep = 1;
+            }
+            // Staff-locked flow (Staff widget): never return to the staff step.
+            if ($modal.hasClass('bpai-el-staff-locked') && prevStep < 2) {
+                return;
             }
             WPBPWidget.goToStep($modal, prevStep);
         },
@@ -977,6 +1012,9 @@
             setTimeout(function () { $notice.fadeOut(400); }, 3500);
         },
     };
+
+    // Expose for the Staff widget's "Book Now" → locked-staff booking flow.
+    window.BPAIBookingWidget = WPBPWidget;
 
     // ── Boot ───────────────────────────────────────────────────────────────────
     $(document).ready(function () {

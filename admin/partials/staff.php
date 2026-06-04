@@ -6,6 +6,8 @@ $db                 = new BPAI_Database();
 $staff_list         = $db->get_staff_list();
 $services           = $db->get_services( 'active' );
 $timeslot_templates = $db->get_timeslot_templates();
+$wp_users           = get_users( array( 'orderby' => 'display_name', 'order' => 'ASC', 'fields' => array( 'ID', 'display_name', 'user_email' ) ) );
+$staff_categories   = $db->get_categories( 'staff' );
 
 // Build a quick lookup map: template id => template object
 $tpl_map = array();
@@ -16,6 +18,24 @@ foreach ( $timeslot_templates as $tpl ) {
 <div class="wrap bpai-wrap">
     <h1 class="wp-heading-inline"><?php esc_html_e( 'Staff', 'bookpilot-ai' ); ?></h1>
     <hr class="wp-header-end">
+
+    <!-- Import / Export toolbar -->
+    <div class="bpai-ie-toolbar" style="display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap;">
+        <button type="button" class="button" id="bpai-export-staff-btn">
+            <span class="dashicons dashicons-download" style="margin-top:3px;"></span>
+            <?php esc_html_e( 'Export CSV', 'bookpilot-ai' ); ?>
+        </button>
+        <label class="button" style="cursor:pointer;margin:0;" for="bpai-import-staff-file">
+            <span class="dashicons dashicons-upload" style="margin-top:3px;"></span>
+            <?php esc_html_e( 'Import CSV', 'bookpilot-ai' ); ?>
+        </label>
+        <input type="file" id="bpai-import-staff-file" accept=".csv" style="display:none;">
+        <a href="<?php echo esc_url( add_query_arg( array( 'bpai_sample' => 'staff', 'nonce' => wp_create_nonce( 'bpai_sample_csv' ) ), admin_url( 'admin-ajax.php' ) ) ); ?>"
+           class="button button-link" style="text-decoration:none;">
+            <?php esc_html_e( 'Download Sample CSV', 'bookpilot-ai' ); ?>
+        </a>
+        <span id="bpai-import-staff-status" style="font-size:13px;color:#3c763d;display:none;"></span>
+    </div>
 
     <div class="bpai-two-col">
         <!-- Staff List -->
@@ -108,8 +128,11 @@ foreach ( $timeslot_templates as $tpl ) {
                                             'bio'                  => $staff->bio,
                                             'photo'                => $staff->photo,
                                             'status'               => $staff->status,
+                                            'category_id'          => $staff->category_id ?? '',
+                                            'display_order'        => $staff->display_order ?? 0,
                                             'timeslot_template_id' => $staff->timeslot_template_id ?? '',
                                             'services'             => $staff_service_ids_for_btn,
+                                            'user_id'              => $staff->user_id ?? 0,
                                         ) );
                                         ?>
                                         <button type="button" class="button button-small bpai-edit-staff"
@@ -160,8 +183,40 @@ foreach ( $timeslot_templates as $tpl ) {
                     </div>
 
                     <div class="bpai-form-row">
-                        <label><?php esc_html_e( 'Photo URL', 'bookpilot-ai' ); ?></label>
-                        <input type="url" id="bpai-staff-photo" class="widefat" placeholder="https://">
+                        <label><?php esc_html_e( 'Photo', 'bookpilot-ai' ); ?></label>
+                        <div id="bpai-staff-photo-preview-wrap" style="display:none;margin-bottom:8px;">
+                            <img id="bpai-staff-photo-preview" src="" alt="" style="max-width:80px;max-height:80px;border-radius:4px;display:block;">
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <button type="button" id="bpai-staff-photo-upload-btn" class="button">
+                                <?php esc_html_e( 'Upload / Select Image', 'bookpilot-ai' ); ?>
+                            </button>
+                            <button type="button" id="bpai-staff-photo-remove-btn" class="button" style="display:none;">
+                                <?php esc_html_e( 'Remove', 'bookpilot-ai' ); ?>
+                            </button>
+                        </div>
+                        <input type="hidden" id="bpai-staff-photo" value="">
+                    </div>
+
+                    <div class="bpai-form-row">
+                        <label><?php esc_html_e( 'Category', 'bookpilot-ai' ); ?></label>
+                        <select id="bpai-staff-category" class="widefat">
+                            <option value=""><?php esc_html_e( '— No category —', 'bookpilot-ai' ); ?></option>
+                            <?php foreach ( $staff_categories as $cat ) : ?>
+                                <option value="<?php echo esc_attr( $cat->id ); ?>" data-color="<?php echo esc_attr( $cat->color ); ?>">
+                                    <?php echo esc_html( $cat->name ); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if ( empty( $staff_categories ) ) : ?>
+                        <p class="description">
+                            <?php printf(
+                                /* translators: %s = URL of the Categories page */
+                                wp_kses( __( 'No categories yet. <a href="%s">Create one</a> first.', 'bookpilot-ai' ), array( 'a' => array( 'href' => array() ) ) ),
+                                esc_url( admin_url( 'admin.php?page=bpai-categories' ) )
+                            ); ?>
+                        </p>
+                        <?php endif; ?>
                     </div>
 
                     <div class="bpai-form-row">
@@ -170,6 +225,12 @@ foreach ( $timeslot_templates as $tpl ) {
                             <option value="active"><?php esc_html_e( 'Active', 'bookpilot-ai' ); ?></option>
                             <option value="inactive"><?php esc_html_e( 'Inactive', 'bookpilot-ai' ); ?></option>
                         </select>
+                    </div>
+
+                    <div class="bpai-form-row">
+                        <label><?php esc_html_e( 'Display Order', 'bookpilot-ai' ); ?></label>
+                        <input type="number" id="bpai-staff-display-order" class="widefat" value="0" min="0" step="1">
+                        <p class="description"><?php esc_html_e( 'Lower numbers appear first when the Staff widget is ordered by "Manual (Display Order)".', 'bookpilot-ai' ); ?></p>
                     </div>
 
                     <?php if ( ! empty( $services ) ) : ?>
@@ -215,6 +276,28 @@ foreach ( $timeslot_templates as $tpl ) {
                                 <option value=""><?php esc_html_e( '— No templates available —', 'bookpilot-ai' ); ?></option>
                             </select>
                         <?php endif; ?>
+                    </div>
+
+                    <div class="bpai-form-row">
+                        <label><?php esc_html_e( 'User', 'bookpilot-ai' ); ?></label>
+                        <select id="bpai-staff-user-select" class="widefat">
+                            <option value=""><?php esc_html_e( 'Select from WordPress users', 'bookpilot-ai' ); ?></option>
+                            <?php foreach ( $wp_users as $u ) : ?>
+                                <option value="<?php echo esc_attr( $u->ID ); ?>">
+                                    <?php echo esc_html( $u->display_name . ' (' . $u->user_email . ')' ); ?>
+                                </option>
+                            <?php endforeach; ?>
+                            <option value="__create__"><?php esc_html_e( '+ Create new WordPress user', 'bookpilot-ai' ); ?></option>
+                        </select>
+                        <p class="description" style="margin-top:5px;">
+                            <?php esc_html_e( 'If this staff member requires separate login to access personal calendar, a regular WP user needs to be created for this purpose. User with "Administrator" role will have access to calendars and settings of all staff members, user with another role will have access only to personal calendar and settings. If you leave this field blank, this staff member will not be able to access personal calendar using WP backend.', 'bookpilot-ai' ); ?>
+                        </p>
+
+                        <div id="bpai-wp-user-create-wrap" style="display:none;margin-top:10px;">
+                            <input type="text" id="bpai-new-wp-username" class="widefat" placeholder="<?php esc_attr_e( 'Username', 'bookpilot-ai' ); ?>" style="margin-bottom:6px;">
+                            <input type="password" id="bpai-new-wp-password" class="widefat" placeholder="<?php esc_attr_e( 'Password (leave blank to auto-generate)', 'bookpilot-ai' ); ?>">
+                            <p class="description"><?php esc_html_e( 'Email will be taken from the Email field above.', 'bookpilot-ai' ); ?></p>
+                        </div>
                     </div>
 
                     <div class="bpai-form-actions">

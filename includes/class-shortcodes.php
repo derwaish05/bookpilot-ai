@@ -9,6 +9,89 @@ class BPAI_Shortcodes {
     public static function init() {
         add_shortcode( 'bpai_booking_form', array( __CLASS__, 'render_booking_form' ) );
         add_shortcode( 'bpai_booking_list', array( __CLASS__, 'render_booking_list' ) );
+        add_shortcode( 'bpai_staff',        array( __CLASS__, 'render_staff' ) );
+    }
+
+    /**
+     * Render the Staff listing (same output as the Elementor Staff widget).
+     *
+     * Works in any page builder that supports shortcodes — Gutenberg, WPBakery,
+     * Divi, Beaver Builder and the Classic editor.
+     *
+     * Attributes:
+     *   layout="card|overlay|minimal|classic|compact"
+     *   view="grid|list"            columns="1-6"
+     *   photo_shape="circle|square|cover"
+     *   per_page="6"                categories="1,2,3"   (staff category IDs)
+     *   show_categories="no"        (clickable AJAX filter chips)
+     *   show_switcher="yes"         orderby="name|date|random|display_order"
+     *   order="ASC|DESC"            pagination="yes"
+     *   show_photo="yes"  show_bio="yes"  show_services="yes"  show_button="yes"
+     *   button_text="Book Now"      book_action="modal|url"   button_url=""
+     *
+     * @param array $atts
+     * @return string HTML
+     */
+    public static function render_staff( $atts ) {
+        if ( ! class_exists( 'BPAI_Staff_Renderer' ) ) {
+            return '';
+        }
+
+        $a = shortcode_atts( array(
+            'layout'          => 'card',
+            'view'            => 'grid',
+            'columns'         => 3,
+            'photo_shape'     => 'circle',
+            'per_page'        => 6,
+            'categories'      => '',
+            'show_categories' => 'no',
+            'show_switcher'   => 'yes',
+            'orderby'         => 'name',
+            'order'           => 'ASC',
+            'pagination'      => 'yes',
+            'show_photo'      => 'yes',
+            'show_bio'        => 'yes',
+            'show_services'   => 'yes',
+            'show_button'     => 'yes',
+            'button_text'     => __( 'Book Now', 'bookpilot-ai' ),
+            'book_action'     => 'modal',
+            'button_url'      => '',
+        ), $atts, 'bpai_staff' );
+
+        $is_yes = static function ( $v ) {
+            return in_array( strtolower( (string) $v ), array( 'yes', 'true', '1', 'on' ), true );
+        };
+
+        $cats = array_filter( array_map( 'absint', array_map( 'trim', explode( ',', (string) $a['categories'] ) ) ) );
+
+        $cfg = BPAI_Staff_Renderer::normalize_config( array(
+            'layout'          => $a['layout'],
+            'view'            => $a['view'],
+            'cols'            => $a['columns'],
+            'photo_shape'     => $a['photo_shape'],
+            'per_page'        => $a['per_page'],
+            'orderby'         => $a['orderby'],
+            'order'           => $a['order'],
+            'allowed_cats'    => $cats,
+            'show_pagination' => $is_yes( $a['pagination'] ),
+            'show_photo'      => $is_yes( $a['show_photo'] ),
+            'show_bio'        => $is_yes( $a['show_bio'] ),
+            'show_services'   => $is_yes( $a['show_services'] ),
+            'show_btn'        => $is_yes( $a['show_button'] ),
+            'btn_text'        => $a['button_text'],
+            'btn_url_tpl'     => $a['button_url'],
+            'book_action'     => $a['book_action'],
+        ) );
+
+        // Ensure front-end assets are present even outside Elementor.
+        if ( class_exists( 'BPAI_Public' ) && method_exists( 'BPAI_Public', 'enqueue_staff_assets' ) ) {
+            BPAI_Public::enqueue_staff_assets( $cfg['show_btn'] && $cfg['book_action'] === 'modal' );
+        }
+
+        return BPAI_Staff_Renderer::render_wrap( $cfg, array(
+            'show_switcher' => $is_yes( $a['show_switcher'] ),
+            'show_chips'    => $is_yes( $a['show_categories'] ),
+        ) );
     }
 
     /**

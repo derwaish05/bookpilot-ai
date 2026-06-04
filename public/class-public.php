@@ -19,6 +19,8 @@ class BPAI_Public {
             'bpai_get_booking_details',
             'bpai_cancel_booking',
             'bpai_get_staff_by_service',
+            'bpai_filter_staff',
+            'bpai_get_services_by_staff',
         );
 
         foreach ( $ajax_actions as $action ) {
@@ -101,6 +103,57 @@ class BPAI_Public {
                 'cardIncomplete'     => __( 'Please complete your card details.', 'bookpilot-ai' ),
             ),
         ) );
+    }
+
+    /**
+     * Enqueue Staff widget assets on demand (used by the [bpai_staff] shortcode
+     * so it works on non-Elementor page builders). Idempotent.
+     *
+     * @param bool $needs_booking Also load the booking-modal flow assets.
+     */
+    public static function enqueue_staff_assets( $needs_booking = false ) {
+        if ( ! wp_style_is( 'bpai-staff-widget', 'enqueued' ) ) {
+            wp_enqueue_style( 'bpai-staff-widget', BPAI_PLUGIN_URL . 'elementor/css/staff-widget.css', array(), BPAI_VERSION . '.3' );
+        }
+        if ( ! wp_script_is( 'bpai-staff-widget', 'enqueued' ) ) {
+            wp_enqueue_script( 'bpai-staff-widget', BPAI_PLUGIN_URL . 'elementor/js/staff-widget.js', array( 'jquery' ), BPAI_VERSION . '.2', true );
+            wp_localize_script( 'bpai-staff-widget', 'bpaiStaffData', array(
+                'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
+                'currencySymbol' => get_option( 'bpai_currency_symbol', '$' ),
+                'i18n'           => array(
+                    'loading'    => __( 'Loading…', 'bookpilot-ai' ),
+                    'error'      => __( 'Something went wrong. Please try again.', 'bookpilot-ai' ),
+                    'noServices' => __( 'This staff member has no bookable services yet.', 'bookpilot-ai' ),
+                ),
+            ) );
+        }
+
+        if ( ! $needs_booking ) {
+            return;
+        }
+
+        // Booking modal flow assets (widget.js + flatpickr + localized data).
+        if ( ! wp_style_is( 'flatpickr', 'enqueued' ) ) {
+            wp_enqueue_style( 'flatpickr', BPAI_PLUGIN_URL . 'public/lib/flatpickr/flatpickr.min.css', array(), '4.6.13' );
+        }
+        if ( ! wp_script_is( 'flatpickr', 'enqueued' ) ) {
+            wp_enqueue_script( 'flatpickr', BPAI_PLUGIN_URL . 'public/lib/flatpickr/flatpickr.min.js', array(), '4.6.13', true );
+        }
+        if ( ! wp_style_is( 'bpai-elementor-widget', 'enqueued' ) ) {
+            wp_enqueue_style( 'bpai-elementor-widget', BPAI_PLUGIN_URL . 'elementor/css/widget.css', array(), BPAI_VERSION . '.5' );
+        }
+        if ( ! wp_script_is( 'bpai-elementor-widget', 'enqueued' ) ) {
+            $deps = array( 'jquery', 'flatpickr' );
+            if ( get_option( 'bpai_enable_stripe', 0 ) ) {
+                // phpcs:ignore PluginCheck.CodeAnalysis.EnqueuedResourceOffloading.OffloadedContent, WordPress.WP.EnqueuedResourceParameters.MissingVersion
+                wp_enqueue_script( 'stripe-js', 'https://js.stripe.com/v3/', array(), null, true );
+                $deps[] = 'stripe-js';
+            }
+            wp_enqueue_script( 'bpai-elementor-widget', BPAI_PLUGIN_URL . 'elementor/js/widget.js', $deps, BPAI_VERSION . '.11', true );
+            if ( function_exists( 'bpai_widget_localized_data' ) ) {
+                wp_localize_script( 'bpai-elementor-widget', 'bpaiWidgetData', bpai_widget_localized_data() );
+            }
+        }
     }
 
     // =========================================================================
@@ -299,6 +352,61 @@ class BPAI_Public {
         }, $staff );
 
         wp_send_json_success( array( 'staff' => $staff_data ) );
+    }
+
+    /**
+     * Staff widget AJAX filter / pagination handler.
+     * Re-renders the grid + list views for a chosen category and page.
+     */
+    public function handle_bpai_filter_staff() {
+        check_ajax_referer( 'bpai_staff_filter', 'nonce' );
+
+        if ( ! class_exists( 'BPAI_Staff_Renderer' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Staff renderer unavailable.', 'bookpilot-ai' ) ) );
+        }
+
+        // Raw JSON blob; each field is individually sanitised by normalize_config() below.
+        $raw        = json_decode( wp_unslash( $_POST['config'] ?? '' ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON decoded then each field sanitised.
+        $raw        = is_array( $raw ) ? $raw : array();
+        $raw        = is_array( $raw ) ? $raw : array();
+        $active_cat = absint( $_POST['cat'] ?? 0 );
+        $page       = max( 1, absint( $_POST['page'] ?? 1 ) );
+
+        // Re-sanitize the config server-side — never trust the client blindly.
+        $cfg  = BPAI_Staff_Renderer::normalize_config( $raw );
+        $html = BPAI_Staff_Renderer::render_results( $cfg, $active_cat, $page );
+
+        wp_send_json_success( array( 'html' => $html ) );
+    }
+
+    /**
+     * Return the active services offered by a given staff member.
+     * Powers the Staff widget "Book Now" → service picker.
+     */
+    public function handle_bpai_get_services_by_staff() {
+        check_ajax_referer( 'bpai_public_nonce', 'nonce' );
+
+        $staff_id = absint( $_POST['staff_id'] ?? 0 );
+        if ( ! $staff_id ) {
+            wp_send_json_error( array( 'message' => __( 'Missing staff member.', 'bookpilot-ai' ) ) );
+        }
+
+        $db          = new BPAI_Database();
+        $service_ids = $db->get_staff_service_ids( $staff_id );
+        $services    = array();
+
+        foreach ( $service_ids as $sid ) {
+            $svc = $db->get_service( $sid );
+            if ( $svc && ( $svc->status ?? 'active' ) === 'active' ) {
+                $services[] = array(
+                    'id'    => (int) $svc->id,
+                    'name'  => $svc->name,
+                    'price' => (float) $svc->price,
+                );
+            }
+        }
+
+        wp_send_json_success( array( 'services' => $services ) );
     }
 
     // =========================================================================

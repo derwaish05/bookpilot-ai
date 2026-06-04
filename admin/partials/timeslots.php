@@ -56,7 +56,21 @@ $slot_options = array( 15, 30, 45, 60, 90, 120 );
                                     <td><strong><?php echo esc_html( $tpl->name ); ?></strong></td>
                                     <td><small><?php echo esc_html( $days_str ); ?></small></td>
                                     <td><?php echo esc_html( substr( $tpl->start_time, 0, 5 ) . ' – ' . substr( $tpl->end_time, 0, 5 ) ); ?></td>
-                                    <td><?php echo esc_html( $tpl->slot_duration ); ?> <?php esc_html_e( 'min', 'bookpilot-ai' ); ?></td>
+                                    <td><?php
+                                        $mins = (int) $tpl->slot_duration;
+                                        if ( $mins >= 10080 && $mins % 10080 === 0 ) {
+                                            $n = $mins / 10080;
+                                            echo esc_html( $n . ' ' . ( $n === 1 ? __( 'week', 'bookpilot-ai' ) : __( 'weeks', 'bookpilot-ai' ) ) );
+                                        } elseif ( $mins >= 1440 && $mins % 1440 === 0 ) {
+                                            $n = $mins / 1440;
+                                            echo esc_html( $n . ' ' . ( $n === 1 ? __( 'day', 'bookpilot-ai' ) : __( 'days', 'bookpilot-ai' ) ) );
+                                        } elseif ( $mins >= 60 && $mins % 60 === 0 ) {
+                                            $n = $mins / 60;
+                                            echo esc_html( $n . ' ' . ( $n === 1 ? __( 'hour', 'bookpilot-ai' ) : __( 'hours', 'bookpilot-ai' ) ) );
+                                        } else {
+                                            echo esc_html( $mins . ' ' . __( 'min', 'bookpilot-ai' ) );
+                                        }
+                                    ?></td>
                                     <td>
                                         <button type="button" class="button button-small bpai-edit-timeslot"
                                                 data-template='<?php echo esc_attr( wp_json_encode( array(
@@ -128,7 +142,25 @@ $slot_options = array( 15, 30, 45, 60, 90, 120 );
                                     <?php echo esc_html( $mins ) . ' ' . esc_html__( 'minutes', 'bookpilot-ai' ); ?>
                                 </option>
                             <?php endforeach; ?>
+                            <option value="custom"><?php esc_html_e( 'Custom…', 'bookpilot-ai' ); ?></option>
                         </select>
+
+                        <div id="bpai-timeslot-custom-wrap" style="display:none;margin-top:8px;display:none;">
+                            <div style="display:flex;gap:8px;align-items:center;">
+                                <input type="number" id="bpai-timeslot-custom-value" class="widefat"
+                                       min="1" placeholder="<?php esc_attr_e( 'e.g. 2', 'bookpilot-ai' ); ?>"
+                                       style="max-width:100px;">
+                                <select id="bpai-timeslot-custom-unit" class="widefat" style="max-width:120px;">
+                                    <option value="minute"><?php esc_html_e( 'Minute(s)', 'bookpilot-ai' ); ?></option>
+                                    <option value="hour"><?php esc_html_e( 'Hour(s)', 'bookpilot-ai' ); ?></option>
+                                    <option value="day"><?php esc_html_e( 'Day(s)', 'bookpilot-ai' ); ?></option>
+                                    <option value="week"><?php esc_html_e( 'Week(s)', 'bookpilot-ai' ); ?></option>
+                                </select>
+                            </div>
+                            <p class="description" style="margin-top:4px;">
+                                <?php esc_html_e( 'Duration will be stored in minutes.', 'bookpilot-ai' ); ?>
+                            </p>
+                        </div>
                     </div>
 
                     <div class="bpai-form-actions">

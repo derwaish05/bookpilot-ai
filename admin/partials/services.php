@@ -2,9 +2,10 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- template/partial file, variables are local scope only.
 
-$db       = new BPAI_Database();
-$services = $db->get_services();
-$currency_symbol = get_option( 'bpai_currency_symbol', '$' );
+$db               = new BPAI_Database();
+$services         = $db->get_services();
+$currency_symbol  = get_option( 'bpai_currency_symbol', '$' );
+$service_categories = $db->get_categories( 'service' );
 ?>
 <div class="wrap bpai-wrap">
     <h1 class="wp-heading-inline"><?php esc_html_e( 'Services', 'bookpilot-ai' ); ?></h1>
@@ -126,8 +127,29 @@ $currency_symbol = get_option( 'bpai_currency_symbol', '$' );
                         </div>
                         <div>
                             <label><?php esc_html_e( 'Color', 'bookpilot-ai' ); ?></label>
-                            <input type="text" id="bpai-service-color" class="bpai-color-picker" value="#3498db">
+                            <input type="text" id="bpai-service-color" class="bpai-color-picker" value="#3858e9">
                         </div>
+                    </div>
+
+                    <div class="bpai-form-row">
+                        <label><?php esc_html_e( 'Category', 'bookpilot-ai' ); ?></label>
+                        <select id="bpai-service-category" class="widefat">
+                            <option value=""><?php esc_html_e( '— No category —', 'bookpilot-ai' ); ?></option>
+                            <?php foreach ( $service_categories as $cat ) : ?>
+                                <option value="<?php echo esc_attr( $cat->id ); ?>" data-color="<?php echo esc_attr( $cat->color ); ?>">
+                                    <?php echo esc_html( $cat->name ); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if ( empty( $service_categories ) ) : ?>
+                        <p class="description">
+                            <?php printf(
+                                /* translators: %s = URL of the Categories page */
+                                wp_kses( __( 'No categories yet. <a href="%s">Create one</a> first.', 'bookpilot-ai' ), array( 'a' => array( 'href' => array() ) ) ),
+                                esc_url( admin_url( 'admin.php?page=bpai-categories' ) )
+                            ); ?>
+                        </p>
+                        <?php endif; ?>
                     </div>
 
                     <div class="bpai-form-row">
